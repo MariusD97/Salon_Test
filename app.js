@@ -20,6 +20,7 @@ const SERVICES = [
   { id: "constructie_gel_1_2", name: "Construcție gel mărimea 1-2", price: 130 },
   { id: "constructie_gel_3_4", name: "Construcție gel mărimea 3-4", price: 160 },
   { id: "demontat_curatat", name: "Demontat + curățat", price: 50 },
+  { id: "pedichiura", name: "Pedichiură", price: 80 },
   { id: "personalizat", name: "Personalizat", price: "" },
 ];
 const DEFAULT_SERVICE_PRICES = Object.freeze(Object.fromEntries(
@@ -1156,19 +1157,35 @@ function renderRevenueSection() {
 }
 
 function recurringClientsCount() {
-  const today = todayDateKey();
-  const cutoffDate = dateFromKey(today);
-  cutoffDate.setMonth(cutoffDate.getMonth() - 6);
-  const cutoff = dateKey(cutoffDate.getFullYear(), cutoffDate.getMonth(), cutoffDate.getDate());
+  const today = dateFromKey(todayDateKey());
+  const cutoff = new Date(today);
+  cutoff.setMonth(cutoff.getMonth() - 6);
+  const latestVisitCutoff = new Date(today);
+  latestVisitCutoff.setDate(latestVisitCutoff.getDate() - 75);
   let count = 0;
 
   for (const client of clientsList()) {
-    const uniqueVisitDates = new Set(
-      client.visits
-        .map(visit => visit.date)
-        .filter(date => date >= cutoff && date <= today)
-    );
-    if (uniqueVisitDates.size >= 3) count++;
+    const visits = client.visits
+      .filter(visit => {
+        const visitDate = dateFromKey(visit.date);
+        return visitDate <= today && visitDate >= cutoff;
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+    if (visits.length < 3) continue;
+
+    const lastVisitDate = dateFromKey(visits[visits.length - 1].date);
+    if (lastVisitDate < latestVisitCutoff) continue;
+
+    const intervals = [];
+    for (let index = 1; index < visits.length; index++) {
+      intervals.push(daysBetweenDateKeys(visits[index - 1].date, visits[index].date));
+    }
+    intervals.sort((a, b) => a - b);
+    const middle = Math.floor(intervals.length / 2);
+    const medianInterval = intervals.length % 2
+      ? intervals[middle]
+      : (intervals[middle - 1] + intervals[middle]) / 2;
+    if (medianInterval <= 70) count++;
   }
 
   return count;
