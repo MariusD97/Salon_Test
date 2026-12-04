@@ -312,7 +312,7 @@
   #view-calendar.active, #view-clients.active, #view-stats.active { display: block; animation: viewFadeIn 0.22s ease; }
   @keyframes viewFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-  .stats-subtabs { display: flex; gap: 8px; margin-bottom: -6px; }
+  .stats-subtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: -6px; }
   .subtab-btn { background: transparent; border: 1px solid #2A2735; color: #A79FBD; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; flex: 1; }
   .subtab-btn.active { background: #8B7CF61F; color: #8B7CF6; border-color: #8B7CF6; }
   .stats-card-title { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600; margin-bottom: 16px; }
@@ -1311,7 +1311,7 @@ body.stats-view-open { padding-top: 0; }
 
 .stats-subtabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 3px;
   margin: 0;
   padding: 3px;
@@ -1345,6 +1345,16 @@ body.stats-view-open { padding-top: 0; }
   gap: 14px;
   animation: statsContentIn 0.2s ease both;
 }
+
+.occupancy-history { display: flex; flex-direction: column; }
+.occupancy-history-row { padding: 15px 2px 14px; border-bottom: 1px solid #292635; }
+.occupancy-history-row:first-child { padding-top: 2px; }
+.occupancy-history-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.occupancy-history-heading strong { color: #F7F5FB; font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600; }
+.occupancy-history-heading b { color: #35D6A0; font-size: 16px; font-variant-numeric: tabular-nums; }
+.occupancy-history-track { height: 5px; margin: 9px 0 7px; overflow: hidden; border-radius: 99px; background: #282532; }
+.occupancy-history-track span { display: block; height: 100%; border-radius: inherit; background: #8F7CFF; }
+.occupancy-history-row small { color: #8F899F; font-size: 11.5px; }
 
 .stats-metric-hero { padding: 1px 2px 2px; }
 .stats-period-label {
@@ -1886,6 +1896,22 @@ body.client-profile-open .clients-sticky-header { display: none; }
   margin-bottom: 12px;
 }
 .section-page-header > div:first-child { min-width: 0; }
+.occupancy-kpi {
+  min-width: 62px;
+  min-height: 44px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #35D6A0;
+  font-size: 19px;
+  line-height: 1;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.occupancy-kpi:focus-visible { outline: 2px solid #35D6A0; outline-offset: -2px; border-radius: 8px; }
+.calendar-sticky-header .section-page-header { gap: 8px; }
 .section-page-header span {
   display: block;
   margin-bottom: 2px;

@@ -146,6 +146,7 @@ const els = {
   setupBanner: document.getElementById("setupBanner"),
   statCount: document.getElementById("statCount"),
   statRevenue: document.getElementById("statRevenue"),
+  occupancyKpi: document.getElementById("occupancyKpi"),
   monthLabel: document.getElementById("monthLabel"),
   calGrid: document.getElementById("calGrid"),
   dayCard: document.getElementById("dayCard"),
@@ -378,6 +379,38 @@ function monthStats() {
   return { count: inMonth.length, countPast, revenuePast, revenueTotal };
 }
 
+function monthlyOccupancy(targetYear, targetMonth) {
+  const prefix = `${targetYear}-${pad(targetMonth + 1)}`;
+  const count = appointments.filter(appointment => appointment.date.startsWith(prefix)).length;
+  const daysInMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+  let weekdays = 0;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const weekday = new Date(targetYear, targetMonth, day).getDay();
+    if (weekday >= 1 && weekday <= 5) weekdays += 1;
+  }
+  const capacity = weekdays * 4;
+  return { count, capacity, percent: capacity ? (count / capacity) * 100 : 0 };
+}
+
+function occupancyHistory() {
+  const now = new Date();
+  const currentPrefix = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  const prefixes = appointments
+    .map(appointment => appointment.date.slice(0, 7))
+    .filter(prefix => /^\d{4}-\d{2}$/.test(prefix));
+  const firstPrefix = prefixes.reduce((first, prefix) => prefix < first ? prefix : first, currentPrefix);
+  const lastPrefix = prefixes.reduce((last, prefix) => prefix > last ? prefix : last, currentPrefix);
+  const [firstYear, firstMonth] = firstPrefix.split("-").map(Number);
+  const [lastYear, lastMonth] = lastPrefix.split("-").map(Number);
+  const history = [];
+
+  for (let date = new Date(firstYear, firstMonth - 1, 1); date <= new Date(lastYear, lastMonth - 1, 1); date.setMonth(date.getMonth() + 1)) {
+    const metrics = monthlyOccupancy(date.getFullYear(), date.getMonth());
+    history.push({ year: date.getFullYear(), month: date.getMonth(), ...metrics });
+  }
+  return history.reverse();
+}
+
 function clientsList() {
   const map = {};
   for (const a of appointments) {
@@ -516,6 +549,9 @@ function dayIntensity(count) {
 
 function renderAll() {
   const stats = monthStats();
+  const occupancyDate = calendarMode === "today" ? dateFromKey(agendaDate) : new Date(year, month, 1);
+  const occupancy = monthlyOccupancy(occupancyDate.getFullYear(), occupancyDate.getMonth());
+  els.occupancyKpi.textContent = `${Math.round(occupancy.percent)}%`;
   els.statCount.innerHTML = `<span class="calendar-summary-label">Programări</span><strong>${stats.countPast}</strong><small>Efectuate la zi</small><div><b>${stats.count}</b><span>Total în ${MONTHS_RO[month].toLowerCase()}</span></div>`;
   els.statRevenue.innerHTML = `<span class="calendar-summary-label">Încasări</span><strong>${formatStatsMoney(stats.revenuePast)}</strong><small>Încasați la zi</small><div><b>${formatStatsMoney(stats.revenueTotal)}</b><span>Total lunar programat</span></div>`;
   renderCalendarMode();
@@ -1056,11 +1092,12 @@ function servicePricesFormHtml() {
 }
 
 function renderStats() {
-  const subTabsHtml = `<div class="stats-subtabs" role="tablist" aria-label="Categorii statistici"><button class="subtab-btn ${statsSubTab === "revenue" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "revenue"}" data-substat="revenue">Încasări</button><button class="subtab-btn ${statsSubTab === "clients" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "clients"}" data-substat="clients">Cliente</button><button class="subtab-btn ${statsSubTab === "services" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "services"}" data-substat="services">Servicii</button></div>`;
+  const subTabsHtml = `<div class="stats-subtabs" role="tablist" aria-label="Categorii statistici"><button class="subtab-btn ${statsSubTab === "revenue" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "revenue"}" data-substat="revenue">Încasări</button><button class="subtab-btn ${statsSubTab === "clients" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "clients"}" data-substat="clients">Cliente</button><button class="subtab-btn ${statsSubTab === "services" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "services"}" data-substat="services">Servicii</button><button class="subtab-btn ${statsSubTab === "occupancy" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "occupancy"}" data-substat="occupancy">Ocupare</button></div>`;
   let content = "";
   if (statsSubTab === "revenue") content = renderRevenueSection();
   else if (statsSubTab === "clients") content = renderClientsStatsSection();
-  else content = renderServicesStatsSection();
+  else if (statsSubTab === "services") content = renderServicesStatsSection();
+  else content = renderOccupancyStats();
   const pricesModal = servicePricesOpen ? servicePricesFormHtml() : "";
   els.statsWrap.innerHTML = `<div class="stats-sticky-header"><div class="stats-page-header"><div><span>Analiză salon</span><h2>Statistici</h2></div><div class="stats-page-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v3M17 2v3M3.5 9h17M5.5 4h13a2 2 0 0 1 2 2v13.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg></div></div>${subTabsHtml}</div><div class="stats-page-content">${content}</div>${pricesModal}`;
   els.statsWrap.querySelectorAll("[data-substat]").forEach(button => {
@@ -1129,6 +1166,15 @@ function renderStats() {
   }
   const scrollEl = document.getElementById("weekChartScroll");
   if (scrollEl) scrollEl.scrollLeft = scrollEl.scrollWidth;
+}
+
+function renderOccupancyStats() {
+  const history = occupancyHistory();
+  return `<section class="occupancy-history" aria-label="Istoric lunar al gradului de ocupare">${history.map(item => {
+    const percent = Math.round(item.percent);
+    const countLabel = item.count === 1 ? "programare" : "programări";
+    return `<article class="occupancy-history-row"><div class="occupancy-history-heading"><strong>${MONTHS_RO[item.month]} ${item.year}</strong><b>${percent}%</b></div><div class="occupancy-history-track" aria-hidden="true"><span style="width:${Math.min(100, percent)}%"></span></div><small>${item.count} ${countLabel} · capacitate ${item.capacity}</small></article>`;
+  }).join("")}</section>`;
 }
 
 function renderRevenueSection() {
@@ -1417,6 +1463,7 @@ els.tabCalendar.addEventListener("click", () => activateView("calendar"));
 els.tabClients.addEventListener("click", () => activateView("clients"));
 els.tabStats.addEventListener("click", () => activateView("stats"));
 els.tabExpenses.addEventListener("click", () => activateView("expenses"));
+els.occupancyKpi.addEventListener("click", () => { statsSubTab = "occupancy"; activateView("stats"); renderStats(); });
 if (els.navAddBtn) els.navAddBtn.addEventListener("click", quickAddAppointment);
 
 function showConfirm(id) {
