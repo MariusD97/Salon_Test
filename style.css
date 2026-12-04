@@ -312,7 +312,7 @@
   #view-calendar.active, #view-clients.active, #view-stats.active { display: block; animation: viewFadeIn 0.22s ease; }
   @keyframes viewFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-  .stats-subtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: -6px; }
+  .stats-subtabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: -6px; }
   .subtab-btn { background: transparent; border: 1px solid #2A2735; color: #A79FBD; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; flex: 1; }
   .subtab-btn.active { background: #8B7CF61F; color: #8B7CF6; border-color: #8B7CF6; }
   .stats-card-title { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600; margin-bottom: 16px; }
@@ -1311,7 +1311,7 @@ body.stats-view-open { padding-top: 0; }
 
 .stats-subtabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
   margin: 0;
   padding: 3px;

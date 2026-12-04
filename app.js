@@ -1014,6 +1014,7 @@ function renderClients() {
 }
 
 let statsSubTab = "revenue";
+let occupancyHistoryOpen = false;
 let selectedRetentionIndex = null;
 const clientStatsDisclosures = { lead: false, top: false };
 
@@ -1092,12 +1093,12 @@ function servicePricesFormHtml() {
 }
 
 function renderStats() {
-  const subTabsHtml = `<div class="stats-subtabs" role="tablist" aria-label="Categorii statistici"><button class="subtab-btn ${statsSubTab === "revenue" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "revenue"}" data-substat="revenue">Încasări</button><button class="subtab-btn ${statsSubTab === "clients" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "clients"}" data-substat="clients">Cliente</button><button class="subtab-btn ${statsSubTab === "services" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "services"}" data-substat="services">Servicii</button><button class="subtab-btn ${statsSubTab === "occupancy" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "occupancy"}" data-substat="occupancy">Ocupare</button></div>`;
+  const subTabsHtml = occupancyHistoryOpen ? "" : `<div class="stats-subtabs" role="tablist" aria-label="Categorii statistici"><button class="subtab-btn ${statsSubTab === "revenue" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "revenue"}" data-substat="revenue">Încasări</button><button class="subtab-btn ${statsSubTab === "clients" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "clients"}" data-substat="clients">Cliente</button><button class="subtab-btn ${statsSubTab === "services" ? "active" : ""}" type="button" role="tab" aria-selected="${statsSubTab === "services"}" data-substat="services">Servicii</button></div>`;
   let content = "";
-  if (statsSubTab === "revenue") content = renderRevenueSection();
+  if (occupancyHistoryOpen) content = renderOccupancyStats();
+  else if (statsSubTab === "revenue") content = renderRevenueSection();
   else if (statsSubTab === "clients") content = renderClientsStatsSection();
-  else if (statsSubTab === "services") content = renderServicesStatsSection();
-  else content = renderOccupancyStats();
+  else content = renderServicesStatsSection();
   const pricesModal = servicePricesOpen ? servicePricesFormHtml() : "";
   els.statsWrap.innerHTML = `<div class="stats-sticky-header"><div class="stats-page-header"><div><span>Analiză salon</span><h2>Statistici</h2></div><div class="stats-page-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v3M17 2v3M3.5 9h17M5.5 4h13a2 2 0 0 1 2 2v13.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg></div></div>${subTabsHtml}</div><div class="stats-page-content">${content}</div>${pricesModal}`;
   els.statsWrap.querySelectorAll("[data-substat]").forEach(button => {
@@ -1461,9 +1462,9 @@ els.showCalendar.addEventListener("click", () => { const date = dateFromKey(agen
 document.getElementById("clientSearch").addEventListener("input", (e) => { clientSearchQuery = e.target.value; renderClients(); });
 els.tabCalendar.addEventListener("click", () => activateView("calendar"));
 els.tabClients.addEventListener("click", () => activateView("clients"));
-els.tabStats.addEventListener("click", () => activateView("stats"));
+els.tabStats.addEventListener("click", () => { occupancyHistoryOpen = false; activateView("stats"); renderStats(); });
 els.tabExpenses.addEventListener("click", () => activateView("expenses"));
-els.occupancyKpi.addEventListener("click", () => { statsSubTab = "occupancy"; activateView("stats"); renderStats(); });
+els.occupancyKpi.addEventListener("click", () => { occupancyHistoryOpen = true; activateView("stats"); renderStats(); });
 if (els.navAddBtn) els.navAddBtn.addEventListener("click", quickAddAppointment);
 
 function showConfirm(id) {
